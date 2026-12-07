@@ -47,7 +47,10 @@ object Music {
         release()
         if (!wanted) return
         if (custom) {
-            if (failures >= tracks.size) { wanted = false; return } // nothing in the playlist works
+            if (failures >= tracks.size) { // nothing in the playlist works: use the built-in radio instead
+                Diag.log("Music", "playlist unusable, falling back to radio")
+                custom = false; tracks = DEFAULT; index = 0; failures = 0
+            }
             if (index >= tracks.size) index = 0                      // loop the playlist
         } else if (index >= tracks.size) { wanted = false; return }
         val track = tracks[index]
