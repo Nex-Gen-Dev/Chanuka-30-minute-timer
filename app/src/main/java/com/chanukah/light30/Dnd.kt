@@ -31,7 +31,10 @@ object Dnd {
         }
         var cats = NotificationManager.Policy.PRIORITY_CATEGORY_CALLS or
             NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS
-        if (Build.VERSION.SDK_INT >= 28) cats = cats or NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS
+        if (Build.VERSION.SDK_INT >= 28) {
+            cats = cats or NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS or
+                NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA
+        }
         val hide = NotificationManager.Policy.SUPPRESSED_EFFECT_SCREEN_ON or
             NotificationManager.Policy.SUPPRESSED_EFFECT_SCREEN_OFF or
             NotificationManager.Policy.SUPPRESSED_EFFECT_PEEK or

@@ -94,9 +94,11 @@ class MainActivity : Activity() {
         Reminder.schedule(this)
         UpdateUi.maybeAuto(this) { state != State.RUNNING }
 
-        if (!prefs.getBoolean("setup_seen", false)) {
-            prefs.edit().putBoolean("setup_seen", true).apply()
-            startActivity(Intent(this, SetupActivity::class.java))
+        if (Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked_notif", false) &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            prefs.edit().putBoolean("asked_notif", true).apply()
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 11) // Android's own popup
         }
     }
 
@@ -104,6 +106,7 @@ class MainActivity : Activity() {
         super.onResume()
         night = Chanukah.tonight()
         syncWithStoredSession()
+        if (gatePending) continueGate()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -366,6 +369,7 @@ class MainActivity : Activity() {
     private fun enterDone() {
         state = State.DONE
         handler.removeCallbacks(tick)
+        Music.stop(this)
         releaseLock()
         countdownTv.text = formatTime(0)
         messageTv.text = getString(R.string.done_message)
@@ -394,6 +398,10 @@ class MainActivity : Activity() {
 
             val ph = Session.phase(this@MainActivity)
             if (ph != lastPhase) applyPhaseUi()
+
+            if (rem <= Session.FINAL_MS && Session.musicEnabled(this@MainActivity) && !Music.isWanted()) {
+                Music.start(this@MainActivity)
+            }
 
             val now = SystemClock.uptimeMillis()
             if (ph == Session.Phase.SLEEP) {
@@ -431,6 +439,7 @@ class MainActivity : Activity() {
             return
         }
         inEmergency = false
+        Music.resume()
         if (state != State.RUNNING) enterRunning(fresh = false) else {
             sleepAt = SystemClock.uptimeMillis() + RESUME_GRACE_MS
             applyPhaseUi()
@@ -474,27 +483,35 @@ class MainActivity : Activity() {
         try { stopLockTask() } catch (e: Exception) { /* wasn't pinned */ }
     }
 
-    private fun pinningEnabled(): Boolean =
-        try { Settings.System.getInt(contentResolver, "lock_to_app_enabled", 0) == 1 } catch (e: Exception) { false }
-
     // ------------------------------------------------------------------ start flow
 
     private fun dialogBuilder() = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
 
+    private var gatePending = false
+    private var gateDialog: AlertDialog? = null
+
     private fun onStartClicked() {
-        if (!pinningEnabled() && !PhoneFreeService.isEnabled(this)) {
-            dialogBuilder()
-                .setTitle(R.string.finish_setup_title)
-                .setMessage(R.string.finish_setup_msg)
-                .setPositiveButton(R.string.open_setup) { _, _ ->
-                    startActivity(Intent(this, SetupActivity::class.java))
-                }
-                .setNegativeButton(R.string.start_anyway) { _, _ -> confirmStart() }
-                .setNeutralButton(R.string.cancel, null)
-                .show()
-        } else {
+        gatePending = true
+        continueGate()
+    }
+
+    /** Asks for each missing permission in turn. START only goes on once every one is on. */
+    private fun continueGate() {
+        if (!gatePending || state != State.IDLE) return
+        gateDialog?.dismiss()
+        val next = Perms.missing(this).firstOrNull()
+        if (next == null) {
+            gatePending = false
             confirmStart()
+            return
         }
+        gateDialog = dialogBuilder()
+            .setTitle(R.string.gate_title)
+            .setMessage(getString(R.string.gate_msg, Perms.label(this, next)))
+            .setCancelable(false)
+            .setPositiveButton(R.string.perm_allow) { _, _ -> Perms.request(this, next) }
+            .setNegativeButton(R.string.cancel) { _, _ -> gatePending = false }
+            .show()
     }
 
     private fun confirmStart() {
@@ -533,6 +550,7 @@ class MainActivity : Activity() {
     private fun dial(number: String) {
         inEmergency = true
         Session.startEmergencyGrace(this)
+        Music.pause()
         releaseLock()
         try {
             startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))

@@ -26,28 +26,10 @@
     <string name="em_general">Emergency – Europe &amp; worldwide (112)</string>
     <string name="em_us">Emergency – USA &amp; Canada (911)</string>
     <string name="settings">Setup and how it works</string>
-    <string name="finish_setup_title">Finish setup first</string>
-    <string name="finish_setup_msg">Turn on screen pinning or the Phone-free helper so your phone really stays out of reach, then come back. It only takes a minute.</string>
-    <string name="open_setup">Open setup</string>
-    <string name="start_anyway">Start anyway</string>
 
     <!-- setup screen -->
-    <string name="setup_title">Set up your 30 minutes</string>
-    <string name="setup_intro">A few quick permissions make the 30 minutes work. Each one is optional and you can change it any time.</string>
     <string name="how_title">How it works</string>
-    <string name="how_body">• Press START and the candles light up.\n• With screen sleep on, the screen goes to sleep after a few seconds so you can enjoy the real candles. If the phone is woken and unlocked, it goes straight back to sleep.\n• In the last 5 minutes the candles return to the screen with the countdown, and the phone stays on that screen.\n• Notifications are muted the whole time, then your settings are put back.\n• When the 30 minutes end, everything returns to normal by itself.\n• Emergencies come first: the Emergency button, phone calls and the lock screen\'s emergency dialer always work.</string>
     <string name="perm_on">✓ On</string>
-    <string name="perm_turn_on">Turn on</string>
-    <string name="perm_pin_title">Screen pinning</string>
-    <string name="perm_pin_why">Keeps this app in front so no other app can open. Android shows its own short notice when it pins. That is normal.</string>
-    <string name="perm_a11y_title">Phone-free helper</string>
-    <string name="perm_a11y_why">Lets the app put your screen to sleep and bring itself back to the front. It only sees which app is open. It cannot read your screen, messages or passwords.</string>
-    <string name="perm_dnd_title">Do Not Disturb</string>
-    <string name="perm_dnd_why">Silences and hides notifications for the 30 minutes, then puts your settings back exactly as they were. It never reads your notifications. Calls from starred contacts still ring.</string>
-    <string name="perm_notif_title">Reminders</string>
-    <string name="perm_notif_why">Lets the app remind you at candle-lighting time on the nights of Chanukah.</string>
-    <string name="perm_install_title">App updates</string>
-    <string name="perm_install_why">Lets the app install new versions of itself when you choose to update.</string>
     <string name="a11y_guide_title">Turn on the Phone-free helper</string>
     <string name="a11y_guide_msg">1. Tap \"Open Accessibility\".\n2. Find \"30 Minutes of Chanukah\" (under Installed or Downloaded apps).\n3. Switch it on and confirm.\n\nIf Android says \"Restricted setting\", tap \"Allow restricted settings\" first: on the App info page tap the ⋮ menu (top right) and choose \"Allow restricted settings\". Then come back and try again.</string>
     <string name="a11y_open">Open Accessibility</string>
@@ -78,4 +60,16 @@
     <string name="notif_channel">Candle-lighting reminder</string>
     <string name="notif_title">🕎 Time to light the candles</string>
     <string name="notif_text_fmt">Night %1$d of Chanukah. Put the phone down for 30 minutes.</string>
+
+    <string name="setup_title">Setup</string>
+    <string name="perm_helper">Phone-free helper</string>
+    <string name="perm_dnd">Do Not Disturb</string>
+    <string name="perm_notif">Notifications</string>
+    <string name="perm_install">App updates</string>
+    <string name="perm_allow">Allow</string>
+    <string name="gate_title">One more step</string>
+    <string name="gate_msg">%1$s needs to be on before you can start. Tap Allow, then switch it on.</string>
+    <string name="gate_toast">Switch on \"30 Minutes of Chanukah\"</string>
+    <string name="option_music">Hanukkah music for the last 5 minutes</string>
+    <string name="how_body">• Press START and the candles light up.\n• With screen sleep on, the screen goes to sleep after a few seconds so you can enjoy the real candles. If the phone is woken and unlocked, it goes straight back to sleep.\n• In the last 5 minutes the candles return to the screen with the countdown, Hanukkah music plays, and the phone stays on that screen.\n• Notifications are muted the whole time, then your settings are put back.\n• When the 30 minutes end, everything returns to normal by itself.\n• Emergencies come first: the Emergency button, phone calls and the lock screen\'s emergency dialer always work.</string>
 </resources>

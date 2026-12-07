@@ -3,7 +3,6 @@ package com.chanukah.light30
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.TimePickerDialog
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -26,13 +25,14 @@ import android.widget.Switch
 import android.widget.TextView
 import java.util.Calendar
 
-/** "Set up your 30 minutes": how it works, plus every permission explained in the app's own words. */
+/** Setup: a short list of permissions (tap Allow) and a few switches. */
 class SetupActivity : Activity() {
 
     private companion object {
         const val GOLD = "#F5C451"
         const val CREAM = "#F6EBD3"
         const val SOFT = "#C9CCE0"
+        const val NOTIF_REQ = 12
     }
 
     private lateinit var scroll: ScrollView
@@ -72,6 +72,26 @@ class SetupActivity : Activity() {
         scroll.post { scroll.scrollTo(0, y) }
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == NOTIF_REQ) {
+            val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+            // Android stops showing its popup after a couple of refusals; then send them to the setting.
+            if (!granted && Build.VERSION.SDK_INT >= 33 &&
+                !shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)
+            ) {
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    )
+                } catch (e: Exception) { /* nothing more to try */ }
+            }
+            render()
+        }
+    }
+
     // ---------------------------------------------------------------- building blocks
 
     private fun text(s: CharSequence, sp: Float, color: String, bold: Boolean = false): TextView =
@@ -92,24 +112,10 @@ class SetupActivity : Activity() {
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = bg("#CC141C45", "#33F5C451", 16)
-        setPadding(dp(16), dp(14), dp(16), dp(14))
+        setPadding(dp(16), dp(8), dp(16), dp(8))
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(12) }
-    }
-
-    private fun goldButton(label: String, onClick: () -> Unit): Button = Button(this).apply {
-        text = label
-        isAllCaps = false
-        textSize = 14f
-        setTextColor(Color.parseColor("#1A1030"))
-        background = bg(GOLD, null, 22)
-        stateListAnimator = null
-        setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)
-        ).apply { topMargin = dp(10) }
-        setPadding(dp(22), 0, dp(22), 0)
+        ).apply { bottomMargin = dp(14) }
     }
 
     private fun outlineButton(label: String, onClick: () -> Unit): Button = Button(this).apply {
@@ -121,20 +127,47 @@ class SetupActivity : Activity() {
         stateListAnimator = null
         setOnClickListener { onClick() }
         layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)
-        ).apply { topMargin = dp(10) }
-        setPadding(dp(22), 0, dp(22), 0)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(46)
+        ).apply { bottomMargin = dp(10) }
     }
 
-    private fun permCard(title: Int, why: Int, granted: Boolean, onTurnOn: () -> Unit) {
-        val c = card()
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(text(getString(title), 16f, GOLD, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        if (granted) head.addView(text(getString(R.string.perm_on), 13f, "#7FE0A0", true))
-        c.addView(head)
-        c.addView(text(getString(why), 13.5f, SOFT).apply { setPadding(0, dp(6), 0, 0) })
-        if (!granted) c.addView(goldButton(getString(R.string.perm_turn_on), onTurnOn))
-        list.addView(c)
+    /** One line: name on the left, a tick or an Allow button on the right. */
+    private fun permRow(card: LinearLayout, name: Int, granted: Boolean, onAllow: () -> Unit) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, dp(10))
+        }
+        row.addView(text(getString(name), 16f, CREAM), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        if (granted) {
+            row.addView(text(getString(R.string.perm_on), 15f, "#7FE0A0", true))
+        } else {
+            row.addView(Button(this).apply {
+                text = getString(R.string.perm_allow)
+                isAllCaps = false
+                textSize = 14f
+                setTextColor(Color.parseColor("#1A1030"))
+                background = bg(GOLD, null, 20)
+                stateListAnimator = null
+                setPadding(dp(20), 0, dp(20), 0)
+                minHeight = 0
+                minimumHeight = 0
+                setOnClickListener { onAllow() }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(38)))
+        }
+        card.addView(row)
+    }
+
+    private fun switchRow(card: LinearLayout, label: Int, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+        card.addView(Switch(this).apply {
+            text = getString(label)
+            setTextColor(Color.parseColor(CREAM))
+            textSize = 15f
+            isEnabled = enabled
+            isChecked = on
+            setPadding(0, dp(12), 0, dp(12))
+            setOnCheckedChangeListener { _, v -> onChange(v) }
+        })
     }
 
     // ---------------------------------------------------------------- the screen
@@ -149,56 +182,32 @@ class SetupActivity : Activity() {
 
         list.addView(text(getString(R.string.setup_title), 26f, CREAM).apply {
             typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            setPadding(0, 0, 0, dp(14))
         })
-        list.addView(text(getString(R.string.setup_intro), 14f, SOFT).apply {
-            setPadding(0, dp(6), 0, dp(16))
-        })
-
-        // How it works
-        val how = card()
-        how.addView(text(getString(R.string.how_title), 16f, GOLD, true))
-        how.addView(text(getString(R.string.how_body), 13.5f, CREAM).apply { setPadding(0, dp(8), 0, 0) })
-        list.addView(how)
 
         // Permissions
-        val pinOn = try { Settings.System.getInt(contentResolver, "lock_to_app_enabled", 0) == 1 } catch (e: Exception) { false }
-        permCard(R.string.perm_a11y_title, R.string.perm_a11y_why, PhoneFreeService.isEnabled(this)) { showAccessibilityGuide() }
-        permCard(R.string.perm_pin_title, R.string.perm_pin_why, pinOn) {
-            startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
-        }
-        permCard(R.string.perm_dnd_title, R.string.perm_dnd_why, Dnd.hasAccess(this)) {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-        }
+        val perms = card()
+        permRow(perms, R.string.perm_helper, PhoneFreeService.isEnabled(this)) { Perms.request(this, Perms.P.HELPER) }
+        permRow(perms, R.string.perm_dnd, Dnd.hasAccess(this)) { Perms.request(this, Perms.P.DND) }
         val notifOn = Build.VERSION.SDK_INT < 33 ||
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        permCard(R.string.perm_notif_title, R.string.perm_notif_why, notifOn) {
-            if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 12)
+        permRow(perms, R.string.perm_notif, notifOn) {
+            if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), NOTIF_REQ)
         }
-        permCard(R.string.perm_install_title, R.string.perm_install_why, Updater.canInstall(this)) {
+        permRow(perms, R.string.perm_install, Updater.canInstall(this)) {
             startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
         }
+        list.addView(perms)
 
-        // Options
+        // Switches
         val opts = card()
         val canSleep = Session.sleepPossible(this)
-        val sleepSwitch = Switch(this).apply {
-            text = getString(R.string.option_sleep)
-            setTextColor(Color.parseColor(CREAM))
-            isEnabled = canSleep
-            isChecked = canSleep && Session.sleepPreferred(this@SetupActivity)
-            setOnCheckedChangeListener { _, on -> Session.setSleepPreferred(this@SetupActivity, on) }
+        switchRow(opts, R.string.option_sleep, canSleep && Session.sleepPreferred(this), canSleep) {
+            Session.setSleepPreferred(this, it)
         }
-        opts.addView(sleepSwitch)
-        if (!canSleep) opts.addView(text(getString(R.string.option_sleep_need), 12f, SOFT).apply { setPadding(0, dp(4), 0, 0) })
-
-        val remSwitch = Switch(this).apply {
-            text = getString(R.string.reminder_switch)
-            setTextColor(Color.parseColor(CREAM))
-            isChecked = Reminder.enabled(this@SetupActivity)
-            setPadding(0, dp(16), 0, 0)
-        }
+        switchRow(opts, R.string.option_music, Session.musicEnabled(this)) { Session.setMusicEnabled(this, it) }
+        switchRow(opts, R.string.reminder_switch, Reminder.enabled(this)) { Reminder.setEnabled(this, it) }
         val timeBtn = outlineButton(getString(R.string.reminder_time_fmt, timeLabel())) {}
-        remSwitch.setOnCheckedChangeListener { _, on -> Reminder.setEnabled(this, on) }
         timeBtn.setOnClickListener {
             TimePickerDialog(
                 this, android.R.style.Theme_Material_Dialog_Alert,
@@ -209,13 +218,16 @@ class SetupActivity : Activity() {
                 Reminder.hour(this), Reminder.minute(this), DateFormat.is24HourFormat(this)
             ).show()
         }
-        opts.addView(remSwitch)
+        (timeBtn.layoutParams as LinearLayout.LayoutParams).topMargin = dp(2)
         opts.addView(timeBtn)
-        opts.addView(outlineButton(getString(R.string.check_updates)) { UpdateUi.check(this, manual = true) })
-        opts.addView(text(getString(R.string.version_fmt, BuildConfig.VERSION_NAME), 12f, SOFT).apply {
-            setPadding(0, dp(12), 0, 0)
-        })
         list.addView(opts)
+
+        list.addView(outlineButton(getString(R.string.how_title)) { showHow() })
+        list.addView(outlineButton(getString(R.string.check_updates)) { UpdateUi.check(this, manual = true) })
+        list.addView(text(getString(R.string.version_fmt, BuildConfig.VERSION_NAME), 12f, SOFT).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, 0)
+        })
     }
 
     private fun timeLabel(): String {
@@ -225,19 +237,11 @@ class SetupActivity : Activity() {
         return DateFormat.getTimeFormat(this).format(c.time)
     }
 
-    private fun showAccessibilityGuide() {
+    private fun showHow() {
         AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle(R.string.a11y_guide_title)
-            .setMessage(R.string.a11y_guide_msg)
-            .setPositiveButton(R.string.a11y_open) { _, _ ->
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
-            .setNeutralButton(R.string.a11y_restricted) { _, _ ->
-                startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-                )
-            }
-            .setNegativeButton(R.string.cancel, null)
+            .setTitle(R.string.how_title)
+            .setMessage(R.string.how_body)
+            .setPositiveButton(R.string.close, null)
             .show()
     }
 }

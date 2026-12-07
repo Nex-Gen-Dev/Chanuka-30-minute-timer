@@ -19,8 +19,8 @@ android {
         minSdk = 26
         targetSdk = 34
         // Bump BOTH of these for every new release you publish.
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.2.0"
 
         val updateFolder = (project.findProperty("updateFolder") as String?) ?: ""
         buildConfigField("String", "UPDATE_FOLDER", "\"$updateFolder\"")

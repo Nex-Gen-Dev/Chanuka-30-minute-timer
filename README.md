@@ -19,6 +19,11 @@ language); the lock screen's own emergency dialer is never blocked; phone calls,
 never interrupted by the helper.
 
 ## Install and set up
+On the first START the app asks for what it needs one step at a time (Android's own popups where Android has one, otherwise it jumps
+straight to the right setting). Screen pinning needs no permission: Android shows its own pin popup. In the last 5 minutes
+Hanukkah/Hasidic music streams from Chabad.org Music (backup: Jewish Music Stream); see `Music.kt` to change the streams.
+
+(older notes follow)
 Open the app; the first launch shows **Setup**, which explains each permission in plain words and sends you to the
 right Android screen. Everything is optional, but the more you turn on, the harder it is to wander off:
 

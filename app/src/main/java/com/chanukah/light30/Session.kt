@@ -53,6 +53,8 @@ object Session {
     // ---- user option -------------------------------------------------------
     fun sleepPreferred(c: Context) = p(c).getBoolean("sleep_mode", true)
     fun setSleepPreferred(c: Context, on: Boolean) = p(c).edit().putBoolean("sleep_mode", on).apply()
+    fun musicEnabled(c: Context) = p(c).getBoolean("music", true)
+    fun setMusicEnabled(c: Context, on: Boolean) = p(c).edit().putBoolean("music", on).apply()
     fun sleepPossible(c: Context) = Build.VERSION.SDK_INT >= 28 && PhoneFreeService.isEnabled(c)
 
     // ---- lifecycle ---------------------------------------------------------
@@ -141,6 +143,7 @@ class SessionReceiver : BroadcastReceiver() {
                 launch(context, done = false)
             }
             Session.ACTION_END -> {
+                Music.stop(context)
                 Session.markDone(context) // restores Do Not Disturb even if the screen can't be shown
                 wake(context)
                 launch(context, done = true)
