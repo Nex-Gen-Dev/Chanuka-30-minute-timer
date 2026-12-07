@@ -1,0 +1,7 @@
+{
+  "version": "1.1.0",
+  "tag": "v1.1.0",
+  "apk": "Chanukah30-1.1.0.apk",
+  "notes": "Screen-sleep mode with the Phone-free helper, Do Not Disturb during the session, guided setup screen, and all emergency numbers (100/101/102/112/911) always shown.",
+  "cert_sha256": "96307d3cd84ad852a0ec431144ab37eb5b026cd73b21d3d5c6c23579d1ce2ca2"
+}
