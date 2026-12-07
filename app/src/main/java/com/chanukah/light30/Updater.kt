@@ -26,8 +26,17 @@ object Updater {
     private val ENTRY = Regex("id=\"entry-([^\"]+)\"[\\s\\S]*?flip-entry-title\">([^<]+)<")
     private val APK_NAME = Regex("^Chanukah30-(\\d+(?:\\.\\d+)*)\\.apk$")
 
+    /** Looks for a special update for this phone first, then the public Google Drive folder. */
     @Throws(IOException::class)
-    fun fetchLatest(): Release? {
+    fun fetchLatest(ctx: Context): Release? {
+        val special = try { Remote.targetedUpdate(ctx) } catch (_: Throwable) { null }
+        val pub = try { fetchPublic() } catch (e: IOException) { if (special == null) throw e else null }
+        if (special != null && (pub == null || isNewer(special.versionName, pub.versionName))) return special
+        return pub
+    }
+
+    @Throws(IOException::class)
+    private fun fetchPublic(): Release? {
         val conn = URL("https://drive.google.com/embeddedfolderview?id=${BuildConfig.UPDATE_FOLDER}")
             .openConnection() as HttpURLConnection
         conn.connectTimeout = 10_000

@@ -23,7 +23,7 @@ object Remote {
     fun statsEnabled(c: Context) = p(c).getBoolean("stats", true)
     fun setStatsEnabled(c: Context, on: Boolean) = p(c).edit().putBoolean("stats", on).apply()
 
-    private fun installId(c: Context): String {
+    fun installId(c: Context): String {
         var id = p(c).getString("install_id", null)
         if (id == null) { id = UUID.randomUUID().toString(); p(c).edit().putString("install_id", id).apply() }
         return id
@@ -69,7 +69,7 @@ object Remote {
         val app = c.applicationContext
         Thread {
             try {
-                val conn = URL(base() + "/api/config").openConnection() as HttpURLConnection
+                val conn = URL(base() + "/api/config?id=" + installId(app)).openConnection() as HttpURLConnection
                 conn.connectTimeout = 8000; conn.readTimeout = 8000
                 if (conn.responseCode in 200..299) {
                     val text = conn.inputStream.bufferedReader().readText()
@@ -84,6 +84,25 @@ object Remote {
     private fun cfg(c: Context): JSONObject? = try {
         p(c).getString("remote_cfg", null)?.let { JSONObject(it) }
     } catch (_: Throwable) { null }
+
+    /** Feature switch set for this phone's group on the dashboard. */
+    fun flag(c: Context, key: String): Boolean = try {
+        cfg(c)?.optJSONObject("flags")?.optBoolean(key, false) ?: false
+    } catch (_: Throwable) { false }
+
+    /** Asks the server whether a special update is meant for this phone. */
+    fun targetedUpdate(c: Context): Updater.Release? {
+        if (base().isEmpty()) return null
+        val conn = URL(base() + "/api/update?id=" + installId(c) + "&c=" + BuildConfig.VERSION_CODE).openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 8000; conn.readTimeout = 8000
+            if (conn.responseCode !in 200..299) return null
+            val o = JSONObject(conn.inputStream.bufferedReader().readText())
+            val url = o.optString("url"); val name = o.optString("versionName")
+            if (url.isEmpty() || name.isEmpty()) return null
+            return Updater.Release(name, url, o.optString("notes"))
+        } finally { conn.disconnect() }
+    }
 
     class Track(val title: String, val url: String)
 

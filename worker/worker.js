@@ -79,7 +79,27 @@ async function handle(req, env) {
       const themes = await cfgGet(env, "themes", []);
       const active = await cfgGet(env, "active_theme", "");
       const t = themes.find((x) => x.name === active);
-      return json({ playlist, theme: t ? t.colors : null });
+      const flagsAll = await cfgGet(env, "flags", {});
+      const dev = await env.DB.prepare("SELECT grp FROM devices WHERE id=?").bind(s(url.searchParams.get("id"), 64)).first();
+      const flags = Object.assign({}, flagsAll["*"] || {}, (dev && dev.grp && flagsAll[dev.grp]) || {});
+      return json({ playlist, theme: t ? t.colors : null, flags });
+    }
+
+    // Targeted updates: which release (if any) is meant for this phone.
+    if (req.method === "GET" && path === "/api/update") {
+      const id = s(url.searchParams.get("id"), 64);
+      const have = Number(url.searchParams.get("c")) || 0;
+      const dev = (await env.DB.prepare("SELECT grp, model FROM devices WHERE id=?").bind(id).first()) || {};
+      const rels = (await env.DB.prepare("SELECT * FROM releases WHERE active=1 ORDER BY version_code DESC").all()).results;
+      const hit = rels.find((r) => {
+        if (r.version_code <= have) return false;
+        const t = r.target || "";
+        return t === "all" || t === "device:" + id || (dev.grp && t === "group:" + dev.grp) ||
+          (t.startsWith("model:") && (dev.model || "").toLowerCase().includes(t.slice(6).toLowerCase()));
+      });
+      if (!hit) return json({});
+      return json({ versionName: hit.version_name, versionCode: hit.version_code, notes: hit.notes || "",
+        url: "https://drive.usercontent.google.com/download?id=" + encodeURIComponent(hit.file_id) + "&export=download&confirm=t" });
     }
 
     // ---------- admin ----------
@@ -107,6 +127,26 @@ async function handle(req, env) {
           logs: await one("SELECT COUNT(*) total, SUM(status='new') new_, SUM(status='fixed') fixed FROM logs"),
         });
       }
+      if (path === "/admin/api/releases") return json(await rows("SELECT * FROM releases ORDER BY id DESC"));
+      if (req.method === "POST" && path === "/admin/api/release") {
+        const b = await req.json();
+        if (b.action === "add") {
+          const m = String(b.file || "").match(/[-\w]{25,}/); // accepts a Drive link or a bare file id
+          if (!m) return json({ error: "need a Drive file id or link" }, 400);
+          await db.prepare("INSERT INTO releases (version_name, version_code, file_id, notes, target) VALUES (?,?,?,?,?)")
+            .bind(s(b.version_name, 30), Number(b.version_code) || 0, m[0], s(b.notes, 500), s(b.target, 100)).run();
+        } else if (b.action === "toggle") {
+          await db.prepare("UPDATE releases SET active = 1 - active WHERE id=?").bind(Number(b.id)).run();
+        } else if (b.action === "delete") {
+          await db.prepare("DELETE FROM releases WHERE id=?").bind(Number(b.id)).run();
+        }
+        return json({ ok: true });
+      }
+      if (req.method === "POST" && path === "/admin/api/device") {
+        const b = await req.json();
+        await db.prepare("UPDATE devices SET grp=? WHERE id=?").bind(s(b.grp, 30), s(b.id, 64)).run();
+        return json({ ok: true });
+      }
       if (path === "/admin/api/devices") return json(await rows("SELECT * FROM devices ORDER BY last_seen DESC LIMIT 500"));
       if (path === "/admin/api/logs")
         return json(await rows("SELECT id, received_at, name, device, version, crashed, status, note, fixed_in FROM logs ORDER BY id DESC LIMIT 200"));
@@ -120,10 +160,10 @@ async function handle(req, env) {
       }
       if (path === "/admin/api/config" && req.method === "GET")
         return json({ playlist: await cfgGet(env, "playlist", []), themes: await cfgGet(env, "themes", []),
-                      active_theme: await cfgGet(env, "active_theme", "") });
+                      active_theme: await cfgGet(env, "active_theme", ""), flags: await cfgGet(env, "flags", {}) });
       if (path === "/admin/api/config" && req.method === "POST") {
         const b = await req.json();
-        if (!["playlist", "themes", "active_theme"].includes(b.key)) return json({ error: "bad key" }, 400);
+        if (!["playlist", "themes", "active_theme", "flags"].includes(b.key)) return json({ error: "bad key" }, 400);
         await cfgSet(env, b.key, b.value);
         return json({ ok: true });
       }
@@ -152,22 +192,31 @@ button.b{background:#f7d77b;color:#1a1030;border:0;font-weight:600;cursor:pointe
 </style></head><body>
 <header><h1>🕎 30 Minutes of Chanukah — admin</h1><nav id="nav"></nav></header><main id="main"></main>
 <script>
-var TABS=["Overview","Devices","Reports","Music","Themes"],cur="Overview";
+var TABS=["Overview","Devices","Reports","Releases","Music","Themes"],cur="Overview";
 var $=function(i){return document.getElementById(i)};
 function esc(t){var d=document.createElement("div");d.textContent=t==null?"":String(t);return d.innerHTML}
 function api(p,body){return fetch("/admin/api/"+p,body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{}).then(function(r){return r.json()})}
 function nav(){$("nav").innerHTML=TABS.map(function(t){return '<button class="'+(t==cur?"on":"")+'" onclick="go(\\''+t+'\\')">'+t+'</button>'}).join("")}
-function go(t){cur=t;nav();({Overview:overview,Devices:devices,Reports:reports,Music:music,Themes:themes})[t]()}
+function go(t){cur=t;nav();({Overview:overview,Devices:devices,Reports:reports,Releases:releases,Music:music,Themes:themes})[t]()}
 function table(rows,cols){return '<table><tr>'+cols.map(function(c){return '<th>'+c[0]+'</th>'}).join("")+'</tr>'+rows.map(function(r){return '<tr>'+cols.map(function(c){return '<td>'+esc(typeof c[1]=="function"?c[1](r):r[c[1]])+'</td>'}).join("")+'</tr>'}).join("")+'</table>'}
 function card(n,l){return '<div class="card"><b>'+esc(n==null?0:n)+'</b><span>'+l+'</span></div>'}
 function overview(){api("summary").then(function(d){var t=d.totals,l=d.logs;
 $("main").innerHTML='<div class="cards">'+card(t.devices,"devices")+card(t.active_1d,"active today")+card(t.active_7d,"active 7 days")+card(t.opens,"app opens")+card(t.started,"sessions started")+card(t.completed,"sessions completed")+card(t.lockouts,"lock-outs")+card(t.emergencies,"emergency dials")+card(l.new_,"new reports")+'</div>'
 +'<div class="two"><div class="box"><h2>Android versions</h2>'+table(d.os,[["OS","k"],["Devices","n"]])+'</div><div class="box"><h2>Phones</h2>'+table(d.models,[["Model","k"],["Devices","n"]])+'</div><div class="box"><h2>App versions</h2>'+table(d.versions,[["Version","k"],["Devices","n"]])+'</div><div class="box"><h2>Most played (last 5 min music)</h2>'+table(d.topTracks,[["Track","k"],["Plays","n"]])+'</div></div>'
 +'<div class="box"><h2>Recently played</h2>'+table(d.recentPlays,[["When (UTC)","at"],["Track","title"],["Phone","model"]])+'</div><p class="small">Devices counts phones that opened the app at least once (Android doesn\\'t tell us about downloads that were never opened).</p>'})}
-function devices(){api("devices").then(function(d){$("main").innerHTML='<div class="box"><h2>Devices ('+d.length+')</h2>'+table(d,[["Phone",function(r){return (r.manufacturer||"")+" "+(r.model||"")}],["Name","device_name"],["Android","os"],["App","app_version"],["Language","locale"],["Opens","opens"],["Started","sessions_started"],["Completed","sessions_completed"],["Lock-outs","lockouts"],["Emergency","emergencies"],["Songs","plays"],["First seen","first_seen"],["Last seen","last_seen"]])+'</div>'})}
+function devices(){api("devices").then(function(d){$("main").innerHTML='<div class="box"><h2>Devices ('+d.length+')</h2>'+table(d,[["Phone",function(r){return (r.manufacturer||"")+" "+(r.model||"")}],["Name","device_name"],["ID",function(r){return r.id.slice(0,8)}],["Android","os"],["App","app_version"],["Language","locale"],["Opens","opens"],["Started","sessions_started"],["Completed","sessions_completed"],["Lock-outs","lockouts"],["Emergency","emergencies"],["Songs","plays"],["First seen","first_seen"],["Last seen","last_seen"]])+'</div><div class="box"><h2>Group a device</h2><p class="small">Groups (e.g. "beta") get their own updates and feature flags. Use the full ID from the table: '+d.map(function(r){return esc(r.id)}).join(" , ")+'</p><div class="row"><input id="gid" placeholder="device id"><input id="ggrp" placeholder="group (empty = none)"><button class="b" onclick="setGrp()">Save group</button></div></div>'})}
+function setGrp(){api("device",{id:$("gid").value.trim(),grp:$("ggrp").value.trim()}).then(function(){alert("Saved");devices()})}
 function reports(){api("logs").then(function(d){$("main").innerHTML='<div class="box"><h2>Diagnostic reports ('+d.length+')</h2><table><tr><th>#</th><th>Received</th><th>From</th><th>Phone</th><th>App</th><th>Crash</th><th>Status</th><th>Fixed in</th><th>Note</th></tr>'+d.map(function(r){return '<tr class="click" onclick="openLog('+r.id+')"><td>'+r.id+'</td><td>'+esc(r.received_at)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.device)+'</td><td>'+esc(r.version)+'</td><td>'+(r.crashed?"yes":"")+'</td><td><span class="tag '+esc(r.status)+'">'+esc(r.status)+'</span></td><td>'+esc(r.fixed_in)+'</td><td>'+esc((r.note||"").slice(0,60))+'</td></tr>'}).join("")+'</table></div><div id="detail"></div>'})}
 function openLog(id){api("log?id="+id).then(function(r){$("detail").innerHTML='<div class="box"><h2>Report #'+r.id+' — '+esc(r.name)+' — '+esc(r.device)+'</h2><div class="row"><select id="st">'+["new","investigating","fixed","wontfix"].map(function(s){return '<option'+(s==r.status?" selected":"")+'>'+s+'</option>'}).join("")+'</select><input id="fx" placeholder="fixed in version (e.g. 1.3.1)" value="'+esc(r.fixed_in)+'"><input id="nt" placeholder="note" value="'+esc(r.note)+'" style="flex:3"><button class="b" onclick="saveLog('+r.id+')">Save</button></div><pre>'+esc(r.body)+'</pre></div>';$("detail").scrollIntoView()})}
 function saveLog(id){api("log/status",{id:id,status:$("st").value,fixed_in:$("fx").value,note:$("nt").value}).then(reports)}
+var RL=[],FL={};
+function releases(){api("releases").then(function(r){RL=r;return api("config")}).then(function(c){FL=c.flags||{};drawReleases()})}
+function drawReleases(){$("main").innerHTML='<div class="box"><h2>Updates for specific people</h2><p class="small">Upload the APK to Google Drive (NOT in the public releases folder), share it as "anyone with the link", and paste the link here. Target: <b>device:&lt;id&gt;</b>, <b>group:&lt;name&gt;</b>, <b>model:&lt;text&gt;</b> (e.g. model:Pixel) or <b>all</b>. The phone must be on an older version code. Turn a release off (or delete it) to stop offering it.</p><div class="row"><input id="rv" placeholder="version name e.g. 1.3.3-beta"><input id="rc" placeholder="version code e.g. 9" style="max-width:130px"><input id="rf" placeholder="Drive link or file id" style="flex:2"><input id="rt" placeholder="target e.g. group:beta"><input id="rn" placeholder="note (shown to the user)" style="flex:2"><button class="b" onclick="addRel()">Add</button></div>'+
+'<table><tr><th>#</th><th>Version</th><th>Code</th><th>Target</th><th>Note</th><th>Active</th><th></th></tr>'+RL.map(function(r){return '<tr><td>'+r.id+'</td><td>'+esc(r.version_name)+'</td><td>'+r.version_code+'</td><td>'+esc(r.target)+'</td><td>'+esc(r.notes)+'</td><td>'+(r.active?"yes":"no")+'</td><td><button class="b g" onclick="relAct(\\'toggle\\','+r.id+')">On/off</button> <button class="b g" onclick="relAct(\\'delete\\','+r.id+')">Delete</button></td></tr>'}).join("")+'</table></div>'+
+'<div class="box"><h2>Feature flags per group</h2><p class="small">JSON. "*" applies to everyone. Available flag: <b>autoLog</b> (the app sends a diagnostic report by itself when a session starts and ends).</p><textarea id="fl" rows="6" style="width:100%">'+esc(JSON.stringify(FL,null,1))+'</textarea><div class="row"><button class="b" onclick="saveFlags()">Save flags</button></div></div>'}
+function addRel(){api("release",{action:"add",version_name:$("rv").value,version_code:$("rc").value,file:$("rf").value,target:$("rt").value,notes:$("rn").value}).then(function(r){if(r.error)alert(r.error);releases()})}
+function relAct(a,id){api("release",{action:a,id:id}).then(releases)}
+function saveFlags(){var v;try{v=JSON.parse($("fl").value)}catch(e){alert("Not valid JSON");return}api("config",{key:"flags",value:v}).then(function(){alert("Saved");releases()})}
 var PL=[],TH=[],ACT="";
 function loadCfg(cb){api("config").then(function(c){PL=c.playlist;TH=c.themes;ACT=c.active_theme;cb()})}
 function music(){loadCfg(function(){drawMusic()})}

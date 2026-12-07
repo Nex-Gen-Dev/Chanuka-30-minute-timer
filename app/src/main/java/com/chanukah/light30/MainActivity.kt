@@ -107,6 +107,7 @@ class MainActivity : Activity() {
 
         if (Diag.crashedLastTime(this)) {
             Diag.clearCrashFlag(this)
+            Diag.autoUpload(this, "crash")
             handler.post {
                 dialogBuilder()
                     .setTitle(R.string.crash_title)
@@ -439,6 +440,7 @@ class MainActivity : Activity() {
     private fun startSession() {
         Diag.log("Main", "START confirmed")
         Remote.event(this, "start")
+        Diag.autoUpload(this, "start")
         Diag.safe("Session.start") { Session.start(this) }
         Diag.safe("Dnd.enable") { Dnd.enable(this) }
         inEmergency = false
@@ -450,6 +452,7 @@ class MainActivity : Activity() {
         if (!Session.active(this)) {
             if (state != State.DONE && Session.consumeDone(this)) {
                 Remote.event(this, "complete")
+        Diag.autoUpload(this, "complete")
                 enterDone()
                 chime()
             }
@@ -470,6 +473,7 @@ class MainActivity : Activity() {
 
     private fun completeSession(chime: Boolean) {
         Remote.event(this, "complete")
+        Diag.autoUpload(this, "complete")
         Session.finish(this) // alarms off, Do Not Disturb restored
         enterDone()
         if (chime) chime()

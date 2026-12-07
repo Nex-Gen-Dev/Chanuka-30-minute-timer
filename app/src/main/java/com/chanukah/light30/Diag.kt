@@ -156,8 +156,42 @@ object Diag {
                     }
                 }.start()
             }
+            .setNeutralButton(R.string.log_share) { _, _ ->
+                val name = input.text.toString().trim().ifEmpty { "-" }
+                Thread {
+                    val text = report(a, name)
+                    a.runOnUiThread {
+                        try {
+                            val cm = a.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("Chanukah30 log", text))
+                            android.widget.Toast.makeText(a, R.string.log_copied, android.widget.Toast.LENGTH_LONG).show()
+                        } catch (_: Throwable) { }
+                        shareText(a, text)
+                    }
+                }.start()
+            }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    /** For phones in a group with the "autoLog" flag: sends a report without asking. */
+    fun autoUpload(c: Context, label: String) {
+        if (!Remote.flag(c, "autoLog") || BuildConfig.LOG_URL.isEmpty()) return
+        Thread {
+            val text = report(c, "auto/$label")
+            val err = upload(text)
+            if (err != null) error("Diag", "auto upload failed: $err", RuntimeException(err))
+        }.start()
+    }
+
+    private fun shareText(c: Context, text: String) {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "30 Minutes of Chanukah log")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        try { c.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        catch (e: Throwable) { error("Diag", "share failed", e) }
     }
 
     /** Shares the diary plus this app's own system log through Android's share sheet. */

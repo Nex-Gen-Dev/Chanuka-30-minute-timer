@@ -25,12 +25,12 @@ object UpdateUi {
     }
 
     fun check(a: Activity, manual: Boolean, canShow: () -> Boolean = { true }) {
-        if (!Updater.isConfigured()) {
+        if (!Updater.isConfigured() && BuildConfig.LOG_URL.isEmpty()) {
             if (manual) Toast.makeText(a, R.string.update_not_configured, Toast.LENGTH_LONG).show()
             return
         }
         Thread {
-            val result = runCatching { Updater.fetchLatest() }
+            val result = runCatching { Updater.fetchLatest(a) }
             a.runOnUiThread {
                 if (a.isFinishing || a.isDestroyed) return@runOnUiThread
                 result.onSuccess { rel ->
