@@ -69,3 +69,10 @@ which stores it in D1 (`logs` table). Set the endpoint at build time with `-Plog
 (in `gradle.properties`). Without it, the button falls back to the Android share sheet.
 
 Deploy: Cloudflare → Workers → Create → Connect to Git → this repo, root directory `worker`.
+
+## Admin dashboard
+
+`https://<worker>/admin` (password `admin` unless the Worker has an `ADMIN_PASSWORD` variable). Tabs: Overview
+(devices, phones, Android versions, opens, sessions, lock-outs, songs played), Devices, Reports (diagnostic logs
+with status/notes), Music (playlist for the last 5 minutes) and Themes (sky/menorah colours). The app reads the
+playlist/theme from `/api/config` when it opens and sends anonymous usage counts to `/api/event` (switchable in Settings).

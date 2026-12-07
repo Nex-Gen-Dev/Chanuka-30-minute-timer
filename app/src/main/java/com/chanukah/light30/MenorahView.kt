@@ -42,8 +42,8 @@ class MenorahView(context: Context) : View(context) {
         color = Color.parseColor("#3A2A1A")
         strokeCap = Paint.Cap.ROUND
     }
-    private val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FF8A1C") }
-    private val mid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFD25A") }
+    private val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Remote.color(context, "flameOuter", "#FF8A1C") }
+    private val mid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Remote.color(context, "flameMid", "#FFD25A") }
     private val core = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFFBE8") }
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = RadialGradient(
@@ -60,7 +60,7 @@ class MenorahView(context: Context) : View(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         val shader = LinearGradient(
             0f, 0f, w.toFloat(), 0f,
-            intArrayOf(Color.parseColor("#B8862B"), Color.parseColor("#F7D77B"), Color.parseColor("#B8862B")),
+            intArrayOf(Remote.color(context, "metalDark", "#B8862B"), Remote.color(context, "metalLight", "#F7D77B"), Remote.color(context, "metalDark", "#B8862B")),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
         )

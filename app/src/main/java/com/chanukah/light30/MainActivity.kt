@@ -92,6 +92,8 @@ class MainActivity : Activity() {
         if (!Session.active(this)) Dnd.restore(this)
 
         Diag.log("Main", "onCreate")
+        Remote.event(this, "open")
+        Remote.fetchConfig(this)
         Diag.safe("Reminder") { Reminder.schedule(this) }
         UpdateUi.maybeAuto(this) { state != State.RUNNING }
 
@@ -435,6 +437,7 @@ class MainActivity : Activity() {
 
     private fun startSession() {
         Diag.log("Main", "START confirmed")
+        Remote.event(this, "start")
         Diag.safe("Session.start") { Session.start(this) }
         Diag.safe("Dnd.enable") { Dnd.enable(this) }
         inEmergency = false
@@ -445,6 +448,7 @@ class MainActivity : Activity() {
     private fun syncWithStoredSession() {
         if (!Session.active(this)) {
             if (state != State.DONE && Session.consumeDone(this)) {
+                Remote.event(this, "complete")
                 enterDone()
                 chime()
             }
@@ -464,6 +468,7 @@ class MainActivity : Activity() {
     }
 
     private fun completeSession(chime: Boolean) {
+        Remote.event(this, "complete")
         Session.finish(this) // alarms off, Do Not Disturb restored
         enterDone()
         if (chime) chime()
@@ -566,6 +571,7 @@ class MainActivity : Activity() {
      */
     private fun dial(number: String) {
         inEmergency = true
+        Remote.event(this, "emergency")
         Session.startEmergencyGrace(this)
         Music.pause()
         releaseLock()

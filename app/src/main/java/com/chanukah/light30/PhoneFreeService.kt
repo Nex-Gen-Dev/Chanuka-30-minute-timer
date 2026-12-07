@@ -68,6 +68,7 @@ class PhoneFreeService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         if (!Session.running(this) || allowed(pkg)) return
         Diag.log("Helper", "blocked window from $pkg")
+        Remote.event(this, "lockout")
         Diag.safe("Helper.enforce") { enforce() }
     }
 

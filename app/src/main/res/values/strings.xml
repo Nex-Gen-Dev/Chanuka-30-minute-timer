@@ -80,4 +80,5 @@
     <string name="log_name_hint">Your name</string>
     <string name="log_sent">Report sent. Thank you!</string>
     <string name="log_failed">Could not send directly. Please share it instead.</string>
+    <string name="option_stats">Share anonymous usage stats</string>
 </resources>

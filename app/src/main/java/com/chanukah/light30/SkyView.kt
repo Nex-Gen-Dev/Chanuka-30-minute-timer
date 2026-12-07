@@ -15,7 +15,7 @@ import java.util.Random
 class SkyView(context: Context) : View(context) {
 
     private val bg = Paint()
-    private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Remote.color(context, "star", "#FFFFFF") }
 
     private var sx = FloatArray(0)
     private var sy = FloatArray(0)
@@ -26,7 +26,7 @@ class SkyView(context: Context) : View(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         bg.shader = LinearGradient(
             0f, 0f, 0f, h.toFloat(),
-            intArrayOf(Color.parseColor("#050818"), Color.parseColor("#101A40"), Color.parseColor("#2B1B33")),
+            intArrayOf(Remote.color(context, "skyTop", "#050818"), Remote.color(context, "skyMid", "#101A40"), Remote.color(context, "skyBottom", "#2B1B33")),
             floatArrayOf(0f, 0.6f, 1f),
             Shader.TileMode.CLAMP
         )

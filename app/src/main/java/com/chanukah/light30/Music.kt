@@ -12,10 +12,13 @@ import android.os.PowerManager
  * Tries each address in order and just stays quiet if none of them works.
  */
 object Music {
-    private val STREAMS = listOf(
-        "https://stream.radio.co/sdfd68a101/listen",        // Chabad.org Music (Hasidic and Jewish, 24/6)
-        "https://stream.jewishmusicstream.com:8000/;"       // Jewish Music Stream (backup)
+    private val DEFAULT = listOf(
+        Remote.Track("Chabad.org Music (radio)", "https://stream.radio.co/sdfd68a101/listen"),
+        Remote.Track("Jewish Music Stream (radio)", "https://stream.jewishmusicstream.com:8000/;")
     )
+    private var tracks: List<Remote.Track> = DEFAULT
+    private var failures = 0
+    private var custom = false
 
     private var player: MediaPlayer? = null
     private var index = 0
@@ -28,6 +31,10 @@ object Music {
         if (wanted) return
         wanted = true
         index = 0
+        failures = 0
+        val list = Remote.playlist(context)
+        custom = list.isNotEmpty()
+        tracks = if (custom) list else DEFAULT
         play(context.applicationContext)
     }
 
@@ -39,26 +46,39 @@ object Music {
     private fun play(c: Context) {
         release()
         if (!wanted) return
-        if (index >= STREAMS.size) { wanted = false; return }
+        if (custom) {
+            if (failures >= tracks.size) { wanted = false; return } // nothing in the playlist works
+            if (index >= tracks.size) index = 0                      // loop the playlist
+        } else if (index >= tracks.size) { wanted = false; return }
+        val track = tracks[index]
         val m = MediaPlayer()
         player = m
         try {
             m.setAudioAttributes(attrs)
             m.setWakeMode(c, PowerManager.PARTIAL_WAKE_LOCK)
-            m.setDataSource(STREAMS[index])
+            m.setDataSource(track.url)
             m.setOnPreparedListener {
                 if (wanted && player === it) {
                     requestFocus(c)
                     it.start()
+                    failures = 0
+                    Diag.log("Music", "playing ${track.title}")
+                    Remote.event(c, "play", track.title)
                 }
             }
+            m.setOnCompletionListener {
+                if (custom) { index++; play(c) } // next song
+            }
             m.setOnErrorListener { _, _, _ ->
+                Diag.log("Music", "failed: ${track.title}")
+                failures++
                 index++
                 play(c) // next address
                 true
             }
             m.prepareAsync()
         } catch (e: Exception) {
+            failures++
             index++
             play(c)
         }

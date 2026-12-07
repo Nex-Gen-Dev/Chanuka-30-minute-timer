@@ -77,4 +77,5 @@
     <string name="log_name_hint">השם שלך</string>
     <string name="log_sent">הדוח נשלח. תודה!</string>
     <string name="log_failed">לא ניתן לשלוח ישירות. אנא שתפו במקום.</string>
+    <string name="option_stats">שיתוף סטטיסטיקות שימוש אנונימיות</string>
 </resources>

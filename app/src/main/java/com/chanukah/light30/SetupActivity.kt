@@ -205,6 +205,7 @@ class SetupActivity : Activity() {
         switchRow(opts, R.string.option_sleep, canSleep && Session.sleepPreferred(this), canSleep) {
             Session.setSleepPreferred(this, it)
         }
+        switchRow(opts, R.string.option_stats, Remote.statsEnabled(this)) { Remote.setStatsEnabled(this, it) }
         switchRow(opts, R.string.option_music, Session.musicEnabled(this)) { Session.setMusicEnabled(this, it) }
         switchRow(opts, R.string.reminder_switch, Reminder.enabled(this)) { Reminder.setEnabled(this, it) }
         val timeBtn = outlineButton(getString(R.string.reminder_time_fmt, timeLabel())) {}

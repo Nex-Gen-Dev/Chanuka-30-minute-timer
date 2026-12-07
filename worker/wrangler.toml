@@ -1,4 +1,4 @@
-name = "chanukah30-logs"
+name = "chanuka-30-minute-timer"
 main = "worker.js"
 compatibility_date = "2024-11-01"
 
