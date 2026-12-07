@@ -4,14 +4,10 @@ import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.admin.DeviceAdminReceiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import java.time.ZonedDateTime
-
-/** Device-owner hook for the optional strict mode. Does nothing by itself. */
-class AdminReceiver : DeviceAdminReceiver()
 
 /** Daily "time to light the candles" reminder, only on the 8 nights of Chanukah. */
 object Reminder {

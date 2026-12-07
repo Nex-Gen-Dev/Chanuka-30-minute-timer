@@ -1,64 +1,52 @@
 # 30 Minutes of Chanukah
 
-A phone-free timer for lighting the candles. Press START, the phone locks to the app for 30 minutes
-(menorah, burning candles, countdown), then unlocks by itself. English + Hebrew.
+A phone-free timer for lighting the candles. English + Hebrew. Works on normal phones (no device admin,
+no computer, no accounts removed).
 
-## Install on your phone
+## What happens during the 30 minutes
 
-1. Copy `Chanukah30-1.0.0.apk` to the phone and open it (allow "install unknown apps" for your file manager/browser once).
-2. Turn on **App pinning** once: Settings -> search "pin" -> *App pinning / Pin windows / Screen pinning* -> ON.
-   (Samsung: Settings -> Biometrics and security -> Other security settings -> Pin windows.)
-3. Open the app and press **START 30 MINUTES**.
+1. **START** lights the menorah (tonight's candles, worked out from the Hebrew calendar).
+2. **Screen sleep (default on, needs the Phone-free helper):** after ~12 seconds the screen goes to sleep so you
+   enjoy the real candles. If the phone is woken and unlocked, it is put straight back to sleep.
+   For the **last 5 minutes** the screen wakes, shows the candles and countdown, and holds the phone on that screen.
+   If screen sleep is off, the candles stay on screen the whole time.
+3. **Do Not Disturb** is on the whole time (notifications silenced and hidden; calls from starred contacts still ring).
+   Your own DND settings are saved first and put back at the end (or on next launch if the app was killed).
+4. At 30:00 everything unlocks by itself, with a chime.
 
-### How locked is "locked"?
+Emergencies always come first: the in-app **Emergency call** button lists 100, 101, 102, 112 and 911 (always, in any
+language); the lock screen's own emergency dialer is never blocked; phone calls, the dialer and the alarm clock are
+never interrupted by the helper.
 
-| Mode | Setup | Can the person leave? |
+## Install and set up
+Open the app; the first launch shows **Setup**, which explains each permission in plain words and sends you to the
+right Android screen. Everything is optional, but the more you turn on, the harder it is to wander off:
+
+| Permission | What it's for | Notes |
 |---|---|---|
-| **Screen pinning** (default) | step 2 above | Home/Recents/notifications are blocked, Back is disabled. A determined person can still unpin by holding Back + Recents together; the app re-pins itself a few seconds later and Android asks again. Good for self-discipline, not for a locked-down kid's phone. |
-| **Strict mode** (optional) | one adb command, below | No gestures work, no pin prompt. Only the power button (screen off / power off) and the emergency dialer. |
+| Phone-free helper (Accessibility) | Puts the screen to sleep, brings the app back to the front | Sees only *which app is open*, never screen content. On Android 13+ you may need App info -> menu -> **Allow restricted settings** first (the app shows these steps). |
+| Screen pinning | Holds the app on screen | Settings -> search "pin". Android shows its own pin notice. |
+| Do Not Disturb access | Mutes notifications for the session | Restores your settings afterwards. |
+| Notifications | Daily candle-lighting reminder | Android 13+. |
+| Install unknown apps | Lets the app update itself | Only asked when you update. |
 
-**Strict mode** needs a computer with `adb`, USB debugging on, and (Android's rule) no Google/other accounts
-signed in on the phone while you run it:
-
-    adb shell dpm set-device-owner com.chanukah.light30/.AdminReceiver
-
-To undo it later: Settings -> Apps -> 30 Minutes of Chanukah -> uninstall (or `adb shell dpm remove-active-admin com.chanukah.light30/.AdminReceiver`).
-
-### Emergency calls
-During a session the **Emergency call** button offers 100 / 101 / 102 / 112 in Israel (911 in US/Canada, 112 elsewhere)
-and opens the dialer with the number filled in. In plain screen-pinning mode the pin is lifted for the call and
-re-applied when you return to the app. The timer keeps running either way.
+**Honest limits:** without device-owner mode no Android app can make leaving truly impossible. Power-off,
+a determined unpinning gesture, or switching off the helper in Accessibility settings are always possible; this app is
+built for self-discipline and family time, not for locking someone else out. It also shows an "next alarm" icon while a
+session runs (the alarms that wake the screen at 5 minutes left and at the end).
 
 ## Auto-update
-
-The app checks a **public GitHub repo's latest release** (on launch, at most every 6 hours, and from the settings screen),
-downloads the `.apk` attached to it, and installs it through Android's installer. Android only accepts the update if
-it is signed with the same key, which is why `chanukah-release.jks` matters (see below).
-
-One-time setup:
-1. Create a public GitHub repo, e.g. `chanukah-30`.
-2. In `gradle.properties` set `updateUrl=https://api.github.com/repos/<you>/<repo>/releases/latest`.
-3. Build and install that version once (`./gradlew assembleRelease`).
+The app checks this repo's **latest GitHub release** (on launch at most every 6 hours, and from Setup), downloads the
+`.apk` attached to it and installs it. Android only accepts the update if it is signed with the same key, so keep
+`chanukah-release.jks` + `keystore.properties` (they are not in the repo) safe and backed up.
 
 Publishing an update:
-1. In `app/build.gradle.kts` raise `versionCode` (2, 3, ...) and `versionName` (e.g. "1.0.1").
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
 2. `./gradlew assembleRelease`
-3. Create a GitHub release tagged `v1.0.1` and attach `app/build/outputs/apk/release/app-release.apk`
-   (with the CLI: `gh release create v1.0.1 app/build/outputs/apk/release/app-release.apk --notes "What changed"`).
-4. Phones see it next time the app opens. The first time, Android asks you to allow this app to install updates.
+3. Create a GitHub release tagged like `v1.1.1` and attach `app/build/outputs/apk/release/app-release.apk`.
 
-Updates are never offered while the 30 minutes are running.
-
-## Daily reminder
-On the 8 nights of Chanukah (worked out from the Hebrew calendar built into Android) a notification is posted at the time
-set in Settings (default 16:30; change it to your local candle-lighting time). Android may deliver it a few minutes late.
-
-## KEEP THIS SAFE
-`chanukah-release.jks` and `keystore.properties` are the signing key. If you lose them you can never publish an update
-that installs over the existing app (you'd have to uninstall and reinstall). Back them up, and do **not** commit them
-to a public repo (`.gitignore` already excludes them).
+Updates are never offered while a session is running.
 
 ## Build
     export ANDROID_HOME=/path/to/android-sdk   # platform 34 + build-tools 34.0.0
     ./gradlew assembleRelease
-Output: `app/build/outputs/apk/release/app-release.apk`
