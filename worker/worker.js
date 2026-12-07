@@ -30,6 +30,19 @@ const s = (v, n = 120) => String(v ?? "").slice(0, n);
 
 export default {
   async fetch(req, env) {
+    try {
+      return await handle(req, env);
+    } catch (e) {
+      try {
+        await env.DB.prepare("INSERT INTO errors (path, size, message) VALUES (?,?,?)")
+          .bind(new URL(req.url).pathname, Number(req.headers.get("content-length")) || 0, String(e && e.message || e).slice(0, 500)).run();
+      } catch {}
+      return new Response("error: " + String(e && e.message || e).slice(0, 200), { status: 500 });
+    }
+  },
+};
+
+async function handle(req, env) {
     const url = new URL(req.url);
     const path = url.pathname;
 
@@ -117,8 +130,7 @@ export default {
       return json({ error: "not found" }, 404);
     }
     return new Response("30 Minutes of Chanukah");
-  },
-};
+}
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chanukah30 admin</title><style>

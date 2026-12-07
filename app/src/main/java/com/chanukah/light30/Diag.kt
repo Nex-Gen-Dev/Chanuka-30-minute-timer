@@ -106,6 +106,29 @@ object Diag {
         return body.toString()
     }
 
+    private const val PENDING = "pending_report.txt"
+
+    /** Returns null on success, otherwise a short reason. */
+    private fun upload(text: String): String? = try {
+        val conn = java.net.URL(BuildConfig.LOG_URL.trimEnd('/') + "/api/log").openConnection() as java.net.HttpURLConnection
+        conn.requestMethod = "POST"; conn.doOutput = true
+        conn.connectTimeout = 15000; conn.readTimeout = 25000
+        conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
+        conn.outputStream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        val code = conn.responseCode
+        conn.disconnect()
+        if (code in 200..299) null else "HTTP $code"
+    } catch (e: Throwable) { e.javaClass.simpleName + ": " + (e.message ?: "") }
+
+    /** A report that couldn't be sent is tried again each time the app opens. */
+    fun retryPending(c: Context) {
+        val f = File(c.filesDir, PENDING)
+        if (!f.exists() || BuildConfig.LOG_URL.isEmpty()) return
+        Thread {
+            try { if (upload(f.readText()) == null) f.delete() } catch (_: Throwable) { }
+        }.start()
+    }
+
     /** Asks for a name, then uploads the full report to the developer's server. Falls back to the share sheet. */
     fun sendReport(a: android.app.Activity) {
         if (BuildConfig.LOG_URL.isEmpty()) { share(a); return }
@@ -122,17 +145,14 @@ object Diag {
             .setPositiveButton(R.string.crash_send) { _, _ ->
                 val name = input.text.toString().trim().ifEmpty { "-" }
                 Thread {
-                    val ok = try {
-                        val conn = java.net.URL(BuildConfig.LOG_URL).openConnection() as java.net.HttpURLConnection
-                        conn.requestMethod = "POST"; conn.doOutput = true
-                        conn.connectTimeout = 15000; conn.readTimeout = 20000
-                        conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
-                        conn.outputStream.use { it.write(report(a, name).toByteArray()) }
-                        (conn.responseCode in 200..299).also { conn.disconnect() }
-                    } catch (e: Throwable) { error("Diag", "upload failed", e); false }
+                    val text = report(a, name)
+                    try { File(a.filesDir, PENDING).writeText(text) } catch (_: Throwable) { }
+                    val err = upload(text)
+                    if (err == null) try { File(a.filesDir, PENDING).delete() } catch (_: Throwable) { }
+                    else error("Diag", "upload failed: $err", RuntimeException(err))
                     a.runOnUiThread {
-                        if (ok) android.widget.Toast.makeText(a, R.string.log_sent, android.widget.Toast.LENGTH_LONG).show()
-                        else { android.widget.Toast.makeText(a, R.string.log_failed, android.widget.Toast.LENGTH_LONG).show(); share(a) }
+                        if (err == null) android.widget.Toast.makeText(a, R.string.log_sent, android.widget.Toast.LENGTH_LONG).show()
+                        else android.widget.Toast.makeText(a, a.getString(R.string.log_failed) + " ($err)", android.widget.Toast.LENGTH_LONG).show()
                     }
                 }.start()
             }

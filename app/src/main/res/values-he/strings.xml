@@ -15,7 +15,7 @@
     <string name="confirm_body_sleep">הנרות יידלקו ואז המסך יכבה כדי שתיהנו מהנרות האמיתיים. ב-5 הדקות האחרונות הנרות יחזרו למסך. ההתראות יושתקו ואי אפשר לקצר את הזמן. שיחות חירום תמיד זמינות.</string>
     <string name="confirm_start">התחל</string>
     <string name="cancel">ביטול</string>
-    <string name="done_message">חג אורים שמח! 🕎</string>
+    <string name="done_message">חנוכה שמח! 🕎</string>
     <string name="done_body">30 הדקות הסתיימו. המשיכו ליהנות משאר הערב.</string>
     <string name="close">סגירה</string>
     <string name="emergency">שיחת חירום</string>
@@ -76,6 +76,6 @@
     <string name="log_dialog_title">שליחת דוח אבחון</string>
     <string name="log_name_hint">השם שלך</string>
     <string name="log_sent">הדוח נשלח. תודה!</string>
-    <string name="log_failed">לא ניתן לשלוח ישירות. אנא שתפו במקום.</string>
+    <string name="log_failed">לא ניתן לשלוח את הדוח. ננסה שוב בפתיחה הבאה של האפליקציה.</string>
     <string name="option_stats">שיתוף סטטיסטיקות שימוש אנונימיות</string>
 </resources>

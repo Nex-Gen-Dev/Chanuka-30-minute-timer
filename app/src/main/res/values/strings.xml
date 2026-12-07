@@ -79,6 +79,6 @@
     <string name="log_dialog_title">Send a diagnostic report</string>
     <string name="log_name_hint">Your name</string>
     <string name="log_sent">Report sent. Thank you!</string>
-    <string name="log_failed">Could not send directly. Please share it instead.</string>
+    <string name="log_failed">Could not send the report. It will retry when you next open the app.</string>
     <string name="option_stats">Share anonymous usage stats</string>
 </resources>

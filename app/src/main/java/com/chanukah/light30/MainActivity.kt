@@ -94,6 +94,7 @@ class MainActivity : Activity() {
         Diag.log("Main", "onCreate")
         Remote.event(this, "open")
         Remote.fetchConfig(this)
+        Diag.retryPending(this)
         Diag.safe("Reminder") { Reminder.schedule(this) }
         UpdateUi.maybeAuto(this) { state != State.RUNNING }
 
