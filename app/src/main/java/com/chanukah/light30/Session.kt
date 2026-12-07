@@ -116,9 +116,10 @@ object Session {
         fun set(at: Long, pi: PendingIntent) {
             try {
                 am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
-            } catch (e: SecurityException) {
-                // Exact alarms refused on this phone: fall back to the closest thing so START never crashes.
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            } catch (e: Exception) {
+                // Alarm-clock alarms refused on this phone: fall back so START never crashes.
+                Diag.error("Alarm", "setAlarmClock failed, using fallback", e)
+                Diag.safe("Alarm") { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }
             }
         }
         if (sleep && rem > FINAL_MS) set(now + rem - FINAL_MS, op(c, ACTION_FINAL, 11))

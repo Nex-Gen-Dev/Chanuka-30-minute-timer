@@ -67,7 +67,8 @@ class PhoneFreeService : AccessibilityService() {
         if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (!Session.running(this) || allowed(pkg)) return
-        enforce()
+        Diag.log("Helper", "blocked window from $pkg")
+        Diag.safe("Helper.enforce") { enforce() }
     }
 
     private fun allowed(pkg: String): Boolean {
@@ -94,7 +95,8 @@ class PhoneFreeService : AccessibilityService() {
 
     /** Same as pressing the power button: screen off and locked. */
     fun lockScreen() {
-        if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+        Diag.log("Helper", "lock screen")
+        if (Build.VERSION.SDK_INT >= 28) Diag.safe("Helper.lock") { performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) }
     }
 
     private fun bringToFront() {

@@ -224,6 +224,7 @@ class SetupActivity : Activity() {
 
         list.addView(outlineButton(getString(R.string.how_title)) { showHow() })
         list.addView(outlineButton(getString(R.string.check_updates)) { UpdateUi.check(this, manual = true) })
+        list.addView(outlineButton(getString(R.string.send_log)) { Diag.sendReport(this) })
         list.addView(text(getString(R.string.version_fmt, BuildConfig.VERSION_NAME), 12f, SOFT).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(4), 0, 0)

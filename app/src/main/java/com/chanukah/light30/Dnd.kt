@@ -15,6 +15,10 @@ object Dnd {
     fun hasAccess(c: Context) = nm(c).isNotificationPolicyAccessGranted
 
     fun enable(c: Context) {
+        try { enableUnsafe(c) } catch (e: Throwable) { Diag.error("Dnd", "enable failed", e) }
+    }
+
+    private fun enableUnsafe(c: Context) {
         if (!hasAccess(c)) return
         val n = nm(c)
         val prefs = p(c)

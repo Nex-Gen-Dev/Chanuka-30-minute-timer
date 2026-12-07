@@ -1,0 +1,8 @@
+name = "chanukah30-logs"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chanukah30-logs"
+database_id = "e59229c6-15a8-4ab4-87ac-b2053e632fce"

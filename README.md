@@ -60,3 +60,12 @@ quietly stop appearing until the app's `Updater.kt` is adjusted (the app itself 
 ## Build
     export ANDROID_HOME=/path/to/android-sdk   # platform 34 + build-tools 34.0.0
     ./gradlew assembleRelease
+
+## Diagnostic reports
+
+Settings → "Send log to developer" (also offered after a crash) uploads a diagnostic report (device model,
+Android version, app diary, this app's system log) plus the sender's name to the `worker/` Cloudflare Worker,
+which stores it in D1 (`logs` table). Set the endpoint at build time with `-PlogUrl=https://<worker>.workers.dev`
+(in `gradle.properties`). Without it, the button falls back to the Android share sheet.
+
+Deploy: Cloudflare → Workers → Create → Connect to Git → this repo, root directory `worker`.

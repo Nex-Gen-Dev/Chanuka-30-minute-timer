@@ -91,7 +91,8 @@ class MainActivity : Activity() {
         // If a session ended while we weren't around (crash, reboot), make sure Do Not Disturb is put back.
         if (!Session.active(this)) Dnd.restore(this)
 
-        Reminder.schedule(this)
+        Diag.log("Main", "onCreate")
+        Diag.safe("Reminder") { Reminder.schedule(this) }
         UpdateUi.maybeAuto(this) { state != State.RUNNING }
 
         if (Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked_notif", false) &&
@@ -99,6 +100,18 @@ class MainActivity : Activity() {
         ) {
             prefs.edit().putBoolean("asked_notif", true).apply()
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 11) // Android's own popup
+        }
+
+        if (Diag.crashedLastTime(this)) {
+            Diag.clearCrashFlag(this)
+            handler.post {
+                dialogBuilder()
+                    .setTitle(R.string.crash_title)
+                    .setMessage(R.string.crash_msg)
+                    .setPositiveButton(R.string.crash_send) { _, _ -> Diag.sendReport(this) }
+                    .setNegativeButton(R.string.close, null)
+                    .show()
+            }
         }
     }
 
@@ -348,6 +361,7 @@ class MainActivity : Activity() {
         val ph = Session.phase(this)
         if (ph == Session.Phase.NONE) return
         val entering = ph != lastPhase
+        if (entering) Diag.log("Main", "phase -> $ph")
         lastPhase = ph
         when (ph) {
             Session.Phase.SLEEP -> {
@@ -420,10 +434,12 @@ class MainActivity : Activity() {
     }
 
     private fun startSession() {
-        Session.start(this)
-        Dnd.enable(this)
+        Diag.log("Main", "START confirmed")
+        Diag.safe("Session.start") { Session.start(this) }
+        Diag.safe("Dnd.enable") { Dnd.enable(this) }
         inEmergency = false
-        enterRunning(fresh = true)
+        Diag.safe("enterRunning") { enterRunning(fresh = true) }
+        Diag.log("Main", "session running, phase=${Session.phase(this)}")
     }
 
     private fun syncWithStoredSession() {
@@ -475,8 +491,8 @@ class MainActivity : Activity() {
     private fun applyLock() {
         if (state != State.RUNNING) return
         try {
-            if (lockState() == ActivityManager.LOCK_TASK_MODE_NONE) startLockTask()
-        } catch (e: Exception) { /* not allowed right now; the tick will retry */ }
+            if (lockState() == ActivityManager.LOCK_TASK_MODE_NONE) { Diag.log("Lock", "startLockTask"); startLockTask() }
+        } catch (e: Exception) { Diag.error("Lock", "startLockTask failed", e) }
     }
 
     private fun releaseLock() {
@@ -491,6 +507,7 @@ class MainActivity : Activity() {
     private var gateDialog: AlertDialog? = null
 
     private fun onStartClicked() {
+        Diag.log("Main", "START pressed; missing=${Perms.missing(this)}")
         gatePending = true
         continueGate()
     }
