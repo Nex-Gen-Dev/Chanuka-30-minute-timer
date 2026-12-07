@@ -27,6 +27,8 @@ object Music {
 
     fun isWanted() = wanted
 
+    fun isPlaying(): Boolean = try { wanted && player?.isPlaying == true } catch (_: Exception) { false }
+
     fun start(context: Context) {
         if (wanted) return
         wanted = true
@@ -46,13 +48,12 @@ object Music {
     private fun play(c: Context) {
         release()
         if (!wanted) return
-        if (custom) {
-            if (failures >= tracks.size) { // nothing in the playlist works: use the built-in radio instead
-                Diag.log("Music", "playlist unusable, falling back to radio")
-                custom = false; tracks = DEFAULT; index = 0; failures = 0
-            }
-            if (index >= tracks.size) index = 0                      // loop the playlist
-        } else if (index >= tracks.size) { wanted = false; return }
+        if (index >= tracks.size) {
+            if (custom) { // playlist finished (or none of it plays): carry on with the built-in radio
+                Diag.log("Music", "playlist done, switching to radio")
+                custom = false; tracks = DEFAULT; index = 0
+            } else { wanted = false; return }
+        }
         val track = tracks[index]
         val m = MediaPlayer()
         player = m
@@ -70,7 +71,7 @@ object Music {
                 }
             }
             m.setOnCompletionListener {
-                if (custom) { index++; play(c) } // next song
+                index++; play(c) // next song (or the radio after the last one)
             }
             m.setOnErrorListener { _, _, _ ->
                 Diag.log("Music", "failed: ${track.title}")

@@ -51,6 +51,7 @@ class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private lateinit var column: LinearLayout
     private lateinit var menorah: MenorahView
+    private lateinit var festive: FestiveView
     private lateinit var nightTv: TextView
     private lateinit var countdownTv: TextView
     private lateinit var messageTv: TextView
@@ -172,6 +173,8 @@ class MainActivity : Activity() {
     private fun buildUi() {
         root = FrameLayout(this)
         root.addView(SkyView(this), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        festive = FestiveView(this)
+        root.addView(festive, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 
         column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -388,6 +391,7 @@ class MainActivity : Activity() {
         state = State.DONE
         handler.removeCallbacks(tick)
         Music.stop(this)
+        festive.active = false
         releaseLock()
         countdownTv.text = formatTime(0)
         messageTv.text = getString(R.string.done_message)
@@ -420,6 +424,7 @@ class MainActivity : Activity() {
             if (rem <= Session.FINAL_MS && Session.musicEnabled(this@MainActivity) && !Music.isWanted()) {
                 Music.start(this@MainActivity)
             }
+            festive.active = Music.isPlaying()
 
             val now = SystemClock.uptimeMillis()
             if (ph == Session.Phase.SLEEP) {
