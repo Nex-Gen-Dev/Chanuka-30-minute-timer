@@ -7,51 +7,51 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.widget.Toast
-import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Self-updater. Looks at a GitHub "latest release" (or a tiny JSON file with the same idea),
- * downloads the .apk and hands it to Android's PackageInstaller.
+ * Self-updater. The releases live in a shared Google Drive folder; each APK is named
+ * "Chanukah30-<version>.apk". The app reads the folder, picks the highest version and downloads it.
  * Android itself refuses the update unless it is signed with the same key as the installed app.
  */
 object Updater {
 
     data class Release(val versionName: String, val apkUrl: String, val notes: String)
 
-    fun isConfigured(): Boolean =
-        BuildConfig.UPDATE_URL.startsWith("https://") && !BuildConfig.UPDATE_URL.contains("YOUR_GITHUB_USER")
+    fun isConfigured(): Boolean = BuildConfig.UPDATE_FOLDER.isNotBlank()
+
+    private val ENTRY = Regex("id=\"entry-([^\"]+)\"[\\s\\S]*?flip-entry-title\">([^<]+)<")
+    private val APK_NAME = Regex("^Chanukah30-(\\d+(?:\\.\\d+)*)\\.apk$")
 
     @Throws(IOException::class)
     fun fetchLatest(): Release? {
-        val conn = URL(BuildConfig.UPDATE_URL).openConnection() as HttpURLConnection
+        val conn = URL("https://drive.google.com/embeddedfolderview?id=${BuildConfig.UPDATE_FOLDER}")
+            .openConnection() as HttpURLConnection
         conn.connectTimeout = 10_000
         conn.readTimeout = 15_000
-        conn.setRequestProperty("Accept", "application/vnd.github+json")
-        conn.setRequestProperty("User-Agent", "Chanukah30-Updater")
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) Chanukah30-Updater")
         try {
             if (conn.responseCode !in 200..299) throw IOException("HTTP ${conn.responseCode}")
-            val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-
-            if (json.has("assets")) { // GitHub release
-                val assets = json.getJSONArray("assets")
-                for (i in 0 until assets.length()) {
-                    val a = assets.getJSONObject(i)
-                    if (a.getString("name").endsWith(".apk", ignoreCase = true)) {
-                        return Release(
-                            json.getString("tag_name"),
-                            a.getString("browser_download_url"),
-                            json.optString("body", "")
-                        )
-                    }
+            val html = conn.inputStream.bufferedReader().use { it.readText() }
+            var bestVersion: String? = null
+            var bestId: String? = null
+            for (m in ENTRY.findAll(html)) {
+                val v = APK_NAME.find(m.groupValues[2].trim())?.groupValues?.get(1) ?: continue
+                if (bestVersion == null || isNewer(v, bestVersion)) {
+                    bestVersion = v
+                    bestId = m.groupValues[1]
                 }
-                return null
             }
-            // Plain JSON: {"versionName":"1.0.1","apkUrl":"https://...","notes":"..."}
-            return Release(json.getString("versionName"), json.getString("apkUrl"), json.optString("notes", ""))
+            if (bestVersion == null || bestId == null) return null
+            // "confirm=t" skips Google's "can't scan for viruses" page that shows up for APK files.
+            return Release(
+                bestVersion,
+                "https://drive.usercontent.google.com/download?id=$bestId&export=download&confirm=t",
+                ""
+            )
         } finally {
             conn.disconnect()
         }

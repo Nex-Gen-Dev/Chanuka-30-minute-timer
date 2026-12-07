@@ -35,17 +35,22 @@ a determined unpinning gesture, or switching off the helper in Accessibility set
 built for self-discipline and family time, not for locking someone else out. It also shows an "next alarm" icon while a
 session runs (the alarms that wake the screen at 5 minutes left and at the end).
 
-## Auto-update
-The app checks this repo's **latest GitHub release** (on launch at most every 6 hours, and from Setup), downloads the
-`.apk` attached to it and installs it. Android only accepts the update if it is signed with the same key, so keep
-`chanukah-release.jks` + `keystore.properties` (they are not in the repo) safe and backed up.
+## Auto-update (Google Drive)
+The app reads a shared Google Drive folder, finds files named `Chanukah30-<version>.apk`, and if the highest
+version is newer than the installed one it offers the update (on launch at most every 6 hours, and from Setup).
+It downloads that file and installs it through Android's installer. Android only accepts the update if it is signed
+with the same key, so keep `chanukah-release.jks` + `keystore.properties` (not in the repo) safe and backed up.
+
+Folder id is set in `gradle.properties` (`updateFolder=`). The folder must be shared as "anyone with the link: viewer".
 
 Publishing an update:
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
 2. `./gradlew assembleRelease`
-3. Create a GitHub release tagged like `v1.1.1` and attach `app/build/outputs/apk/release/app-release.apk`.
+3. Upload `app/build/outputs/apk/release/app-release.apk` to the Drive folder, named `Chanukah30-<versionName>.apk`.
 
-Updates are never offered while a session is running.
+Updates are never offered while a session is running. The folder listing uses a Google page
+(`drive.google.com/embeddedfolderview`) that is not an official API; if Google ever changes it, updates will
+quietly stop appearing until the app's `Updater.kt` is adjusted (the app itself keeps working).
 
 ## Build
     export ANDROID_HOME=/path/to/android-sdk   # platform 34 + build-tools 34.0.0

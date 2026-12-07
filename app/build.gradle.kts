@@ -19,11 +19,11 @@ android {
         minSdk = 26
         targetSdk = 34
         // Bump BOTH of these for every new release you publish.
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.1"
 
-        val updateUrl = (project.findProperty("updateUrl") as String?) ?: ""
-        buildConfigField("String", "UPDATE_URL", "\"$updateUrl\"")
+        val updateFolder = (project.findProperty("updateFolder") as String?) ?: ""
+        buildConfigField("String", "UPDATE_FOLDER", "\"$updateFolder\"")
     }
 
     signingConfigs {
